@@ -69,17 +69,16 @@
         );
     }
 
-    // Builds the attachment record WhatsApp expects. isGif and fileOrigin 22
-    // mark the file as coming from the GIF picker, which is what makes
-    // WhatsApp loop it and show the GIF badge. WhatsApp regenerates the
-    // preview and duration itself.
+    // Builds the attachment record WhatsApp expects. isGif and "fileOrigin 22"
+    // These will make WhatsApp loop it and show the GIF badge. WhatsApp regenerates the preview and duration itself.
+    // mark the file with gifAttribution 0 to tell WhatsApp that the gif is not coming from giphy or tenor (To remove their watermarks)
     function makeAttachment(file) {
         return Promise.resolve({
             file,
             filename: file.name || "clip.mp4",
             mimetype: file.type || "video/mp4",
             isGif: true,
-            gifAttribution: 1,
+            gifAttribution: 0,
             type: "video",
         });
     }

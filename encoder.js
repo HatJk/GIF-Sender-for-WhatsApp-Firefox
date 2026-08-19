@@ -31,10 +31,12 @@
   // Videos are read by seeking, so they are resampled at a fixed rate.
   const VIDEO_FPS = 20;
 
-  const H264_CODEC = "avc1.42E01F";   // baseline profile, widest device support
-  const BITS_PER_PIXEL = 0.1;
-  const MIN_BITRATE = 300_000;
-  const MAX_BITRATE = 4_000_000;
+  // Codecs to try, best quality-per-bit first. Main falls back to Baseline
+  // if the browser/hardware encoder can't do Main, for maximum compatibility.
+  const H264_CODEC_CANDIDATES = ["avc1.4D401F", "avc1.42E01F"]; // Main, then Baseline
+  const BITS_PER_PIXEL = 0.35;        // was 0.1, bumped up to help improve quality
+  const MIN_BITRATE = 500_000;
+  const MAX_BITRATE = 6_000_000;
 
   // How many frames may sit in the encoder queue before the loop waits.
   const ENCODER_QUEUE_LIMIT = 8;
@@ -224,12 +226,9 @@
 
   // Sets up the encoder and muxer. Both input paths feed painted canvases in
   // through addFrame and get the finished MP4 back from finish.
-  async function createEncoderPipeline(width, height, fps) {
-    const { Muxer, ArrayBufferTarget } = globalThis.__waGifMp4 || {};
-    if (!Muxer) throw new EncodeError("internal", "muxer failed to load");
-
-    const config = {
-      codec: H264_CODEC,
+  // Tries each candidate config in order and falls back to baseline incase of compatability error
+  async function pickEncoderConfig(width, height, fps) {
+    const baseConfig = {
       width,
       height,
       bitrate: pickBitrate(width, height, fps),
@@ -238,8 +237,22 @@
       latencyMode: "quality",
     };
 
-    const support = await VideoEncoder.isConfigSupported(config);
-    if (!support.supported) {
+    for (const codec of H264_CODEC_CANDIDATES) {
+      for (const bitrateMode of ["quantizer", "variable"]) {
+        const config = { ...baseConfig, codec, bitrateMode };
+        const support = await VideoEncoder.isConfigSupported(config);
+        if (support.supported) return config;
+      }
+    }
+    return null;
+  }
+
+  async function createEncoderPipeline(width, height, fps) {
+    const { Muxer, ArrayBufferTarget } = globalThis.__waGifMp4 || {};
+    if (!Muxer) throw new EncodeError("internal", "muxer failed to load");
+
+    const config = await pickEncoderConfig(width, height, fps);
+    if (!config) {
       throw new EncodeError("unsupported", "this browser can't encode H.264 video");
     }
 
@@ -342,6 +355,8 @@
 
       const canvas = new OffscreenCanvas(width, height);
       const ctx = canvas.getContext("2d", { alpha: false });
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high"; // default is low, changed to high for improved quality
 
       let timestampUs = 0;
       let encodedCount = 0;
@@ -438,6 +453,8 @@
 
       const canvas = new OffscreenCanvas(width, height);
       const ctx = canvas.getContext("2d", { alpha: false });
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high"; // default is low, changed to high for improved quality
 
       const seekTo = (timeSec) => new Promise((resolve) => {
         let settled = false;

@@ -1,5 +1,5 @@
 # Credits
-This is neither the official repository nor the official version of this extension; I simply converted it to be compatible with Mozilla.
+This is neither the official repository nor the official version of this extension; I simply converted it to be compatible with Firefox.
 
 Original repository: https://github.com/VireliaDev/GIF-Sender-for-WhatsApp
 
@@ -41,14 +41,14 @@ The Web Store version will automatically receive updates when new versions are r
 
 ### Manual installation
 
-If you prefer to install the extension manually, or if the Mozilla Web Store version is unavailable, you can download the latest release package here:
+If you prefer to install the extension manually, or if the Firefox Web Store version is unavailable, you can download the latest release package here:
 
 [Download Latest Release](https://github.com/HatJk/GIF-Sender-for-WhatsApp-Firefox/releases)
 
 To install manually:
 
 1. Download the ZIP file.
-2. Open Mozilla's extension page at `about:debugging#/runtime/this-firefox`
+2. Open Firefox's extension page at `about:debugging#/runtime/this-firefox`
 3. Click **Load Temporary Add-on…**.
 5. Select the extension zip.
 

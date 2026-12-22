@@ -43,7 +43,7 @@ The Web Store version will automatically receive updates when new versions are r
 
 If you prefer to install the extension manually, or if the Mozilla Web Store version is unavailable, you can download the latest release package here:
 
-[Download Latest Release](https://github.com/HatJk/GIF-Sender-for-WhatsApp-Mozilla/releases)
+[Download Latest Release](https://github.com/HatJk/GIF-Sender-for-WhatsApp-Firefox/releases)
 
 To install manually:
 

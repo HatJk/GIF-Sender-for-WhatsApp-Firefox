@@ -109,7 +109,7 @@
 
         const entries = Array.isArray(msg.files) ? msg.files : [];
         const mp4Files = entries.map(
-            (entry) => new File([entry.buffer], entry.name || "clip.mp4", { type: "video/mp4" })
+            (entry) => new File([entry.blob], entry.name || "clip.mp4", { type: "video/mp4" })
         );
 
         try {

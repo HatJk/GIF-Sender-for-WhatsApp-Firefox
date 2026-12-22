@@ -238,10 +238,12 @@
     };
 
     for (const codec of H264_CODEC_CANDIDATES) {
-      for (const bitrateMode of ["quantizer", "variable"]) {
+      for (const bitrateMode of ["variable"]) {
         const config = { ...baseConfig, codec, bitrateMode };
-        const support = await VideoEncoder.isConfigSupported(config);
-        if (support.supported) return config;
+        try {
+          const support = await VideoEncoder.isConfigSupported(config);
+          if (support.supported) return config;
+        } catch {}
       }
     }
     return null;
@@ -263,8 +265,39 @@
     });
 
     let encoderError = null;
+    let chunkCount = 0;
+    let firstTimestamp = null;
+    // Encoders may emit H.264 frames in decode order rather than presentation
+    // order (B-frames). mp4-muxer requires monotonically increasing DTS, so
+    // keep a separate decode clock and store the PTS-DTS composition offset.
+    let nextDecodeTimestamp = 0;
+    let hasDescription = false;
     const encoder = new VideoEncoder({
-      output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+      output: (chunk, meta) => {
+        try {
+          if (meta?.decoderConfig?.description) hasDescription = true;
+          if (firstTimestamp === null) firstTimestamp = chunk.timestamp;
+          const data = new Uint8Array(chunk.byteLength);
+          chunk.copyTo(data);
+          // Some encoders omit duration or don't start at zero. WebCodecs
+          // output callbacks are in decode order, and chunk.timestamp is PTS.
+          // Preserve PTS while assigning a strictly increasing DTS to each
+          // emitted chunk. Without the composition offset, Firefox's H.264
+          // encoder can make the muxer reject reordered B-frames.
+          const duration = chunk.duration ?? Math.round(1_000_000 / fps);
+          const presentationTimestamp = chunk.timestamp - firstTimestamp;
+          const compositionTimeOffset = presentationTimestamp - nextDecodeTimestamp;
+          muxer.addVideoChunkRaw(
+            data, chunk.type, presentationTimestamp, duration, meta,
+            compositionTimeOffset
+          );
+          nextDecodeTimestamp += duration;
+          chunkCount++;
+        } catch (err) {
+          console.error("[wa-gif] muxing failed", err);
+          encoderError = err;
+        }
+      },
       error: (err) => { encoderError = err; },
     });
     encoder.configure(config);
@@ -305,6 +338,9 @@
         await encoder.flush();
         if (encoderError) throw encoderError;
         encoder.close();
+        console.log("[wa-gif] encoder", config.codec, "chunks:", chunkCount, "description:", hasDescription);
+        if (!chunkCount) throw new EncodeError("encode", "encoder returned no frames");
+        if (!hasDescription) throw new EncodeError("encode", "encoder returned no H.264 description");
         muxer.finalize();
         return muxer.target.buffer;
       },

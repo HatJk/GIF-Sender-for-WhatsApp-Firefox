@@ -1,3 +1,8 @@
+# Credits
+This is neither the official repository nor the official version of this extension; I simply converted it to be compatible with Mozilla.
+
+Original repository: https://github.com/VireliaDev/GIF-Sender-for-WhatsApp
+
 # GIF Sender for WhatsApp
 
 WhatsApp Web still doesn't let you send GIFs properly. Drag one into the browser and it arrives as a single static frame instead of a looping animation.
@@ -36,17 +41,16 @@ The Web Store version will automatically receive updates when new versions are r
 
 ### Manual installation
 
-If you prefer to install the extension manually, or if the Chrome Web Store version is unavailable, you can download the latest release package here:
+If you prefer to install the extension manually, or if the Mozilla Web Store version is unavailable, you can download the latest release package here:
 
-[Download Latest Release](https://github.com/VireliaDev/GIF-Sender-for-WhatsApp/releases)
+[Download Latest Release](https://github.com/HatJk/GIF-Sender-for-WhatsApp-Mozilla/releases)
 
 To install manually:
 
-1. Download and extract the ZIP file.
-2. Open Chrome's extension page at `chrome://extensions`
-3. Enable **Developer mode**.
-4. Click **Load unpacked**.
-5. Select the extracted extension folder.
+1. Download the ZIP file.
+2. Open Mozilla's extension page at `about:debugging#/runtime/this-firefox`
+3. Click **Load Temporary Add-on…**.
+5. Select the extension zip.
 
 The extension will then be installed locally in your browser.
 

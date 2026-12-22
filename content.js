@@ -7,17 +7,12 @@
     if (window.__waGifContentLoaded) return;
     window.__waGifContentLoaded = true;
 
-    // --- Page script ---
-
-    // page.js has to run in the page's own JS context to reach WhatsApp's
-    // modules, so it is added as a script tag rather than a content script.
-    function injectPageScript() {
-        const script = document.createElement("script");
-        script.src = chrome.runtime.getURL("page.js");
-        (document.head || document.documentElement).appendChild(script);
-        script.onload = () => script.remove();
+    function el(tag, attrs, text) {
+        const node = document.createElement(tag);
+        for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+        if (text) node.textContent = text;
+        return node;
     }
-    injectPageScript();
 
     // --- UI ---
 
@@ -67,19 +62,20 @@
     // Shown while a drag the extension will handle is over the page.
     const dropOverlay = document.createElement("div");
     dropOverlay.id = "wa-gif-drop";
-    dropOverlay.innerHTML = "<span>Drop to add to chat</span>";
+    dropOverlay.appendChild(el("span", {}, "Drop to add to chat"));
 
     const panel = document.createElement("div");
     panel.id = "wa-gif-panel";
     panel.classList.add("notready"); // controls stay hidden until page.js reports in
-    panel.innerHTML = `
-  <h3>Send GIF to this chat</h3>
-  <input id="wa-gif-file" type="file" accept="image/gif,image/webp,image/apng,video/mp4,video/webm,video/quicktime" />
-  <button id="wa-gif-send" disabled>Convert &amp; insert</button>
-  <button id="wa-gif-cancel">Cancel</button>
-  <div id="wa-gif-bar"><div id="wa-gif-bar-fill"></div></div>
-  <div id="wa-gif-status">Connecting to WhatsApp…</div>
-`;
+    panel.append(
+        el("h3", {}, "Send GIF to this chat"),
+        el("input", { id: "wa-gif-file", type: "file", accept: "image/gif,image/webp,image/apng,video/mp4,video/webm,video/quicktime" }),
+        el("button", { id: "wa-gif-send", disabled: "" }, "Convert & insert"),
+        el("button", { id: "wa-gif-cancel" }, "Cancel"),
+        el("div", { id: "wa-gif-bar" }),
+        el("div", { id: "wa-gif-status" }, "Connecting to WhatsApp…"),
+    );
+    panel.querySelector("#wa-gif-bar").appendChild(el("div", { id: "wa-gif-bar-fill" }));
 
     document.documentElement.appendChild(launchButton);
     document.documentElement.appendChild(dropOverlay);
@@ -224,6 +220,9 @@
                 return;
             }
 
+            // Keep the converted MP4 in memory and pass it directly to WhatsApp.
+            // Do not create a download link or save a local copy.
+
             setStatus("Sending to WhatsApp…");
             await stageInWhatsApp(converted);
 
@@ -325,13 +324,9 @@
 
             const entries = [];
             for (const file of mp4Files) {
-                entries.push({ name: file.name, buffer: await file.arrayBuffer() });
+                entries.push({ name: file.name, blob: file });
             }
-            window.postMessage(
-                { type: "WA_GIF_ATTACH", files: entries },
-                "*",
-                entries.map((e) => e.buffer)
-            );
+            window.postMessage({ type: "WA_GIF_ATTACH", files: entries }, "*");
         });
     }
 
